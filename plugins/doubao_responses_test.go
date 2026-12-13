@@ -56,6 +56,45 @@ func TestDoubaoResponsesProtocol(t *testing.T) {
 	})
 }
 
+func TestDoubaoVideoReferenceImage(t *testing.T) {
+	_, plugin := newDoubaoPlugin(t)
+	const model = "doubao-seedance-2-0-260128"
+	const url = "https://cdn.example/frame.png"
+	first := map[string]any{"type": "image_url", "image_url": map[string]any{"url": url}, "role": "first_frame"}
+	last := map[string]any{"type": "image_url", "image_url": map[string]any{"url": url}, "role": "last_frame"}
+	for _, tc := range []struct {
+		name string
+		body map[string]any
+		want map[string]any
+	}{
+		{"input_reference", map[string]any{"kind": "json", "value": map[string]any{"prompt": "a cat", "input_reference": url}}, first},
+		{"multipart image", map[string]any{"kind": "multipart", "fields": map[string][]string{"prompt": {"a cat"}, "image": {url}}}, first},
+		{"malformed reference", map[string]any{"kind": "json", "value": map[string]any{"prompt": "a cat", "image": []any{url}}}, nil},
+		{"explicit role wins", map[string]any{"kind": "json", "value": map[string]any{
+			"prompt": "a cat", "image": "https://cdn.example/ignored.png", "metadata": map[string]any{"content": []any{last}},
+		}}, last},
+		{"image list wins", map[string]any{"kind": "json", "value": map[string]any{
+			"prompt": "a cat", "input_reference": url, "images": []any{url},
+		}}, map[string]any{"type": "image_url", "image_url": map[string]any{"url": url}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			intent, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{"model": model, "body": tc.body})
+			require.NoError(t, err)
+			sent, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+				"model": model, "baseUrl": doubaoBaseURL, "requestBody": alibabaObject(t, intent)["requestBody"],
+			})
+			if tc.want == nil {
+				require.ErrorContains(t, err, "input_reference or image must be a non-empty string")
+				return
+			}
+			require.NoError(t, err)
+			descriptor := alibabaObject(t, sent)
+			assert.Equal(t, "image_to_video", descriptor["action"])
+			assert.Equal(t, []any{tc.want, map[string]any{"type": "text", "text": "a cat"}}, descriptor["body"].(map[string]any)["content"])
+		})
+	}
+}
+
 func newDoubaoPlugin(t *testing.T) (*jsplugin.Registry, *jsplugin.LoadedPlugin) {
 	t.Helper()
 	source, err := builtinplugins.Source("doubao")
