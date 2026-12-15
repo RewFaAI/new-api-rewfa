@@ -1815,7 +1815,7 @@
     "Current key disable requested": "نۆۋەتتىكى ئاچقۇچنى چەكلەش تەلەپ قىلىندى",
     "Current legacy JSON is invalid, cannot append": "نۆۋەتتىكى تېخىنىق فورمات JSON قانىلىغا ئىگە ئەمەس، قاچا قوشالمايدۇ",
     "Current Level Only": "پەقەت نۆۋەتتىكى قاتلام",
-    "Current load": "نۆۋەتتىكى 负ارتىلىش",
+    "Current load": "当前负载",
     "Current models for the longest channel in this tag. May not include all models from all channels.": "بۇ بەلگەدىكى ئۇزۇن قانالنىڭ نۆۋەتتىكى مودېلى. بارلىق قاناللارنىڭ بارلىق مودېللىرىنى شامللايدىغان بولمىغىسى مۇمكىن.",
     "Current models: {{count}}": "نۆۋەتتىكى مودېل: {{count}} تا",
     "Current month": "بۇ ئاي",
