@@ -18,7 +18,7 @@
 上游以 GNU AGPL-3.0 授权。本项目通过网络向用户提供服务，属于 §13「远程网络交互」情形，
 因此向所有使用者开放对应源码：
 
-- 本仓库（含全部修改）：https://github.com/RewFa-CEO/new-api
+- 本仓库（含全部修改）：https://github.com/RewFa-CEO/rewfa-api-ug
 - 上游项目：https://github.com/QuantumNous/new-api
 - 许可证全文：见仓库根目录 `LICENSE`
 
