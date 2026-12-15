@@ -1,0 +1,39 @@
+# RewFa 对 New API 的修改说明
+
+本仓库是 [QuantumNous/new-api](https://github.com/QuantumNous/new-api) 的 fork，
+用于 RewFa API 的部署（www.rewfa.com）。
+
+## 修改内容（全部为新增语言，不触碰业务逻辑）
+
+| 文件 | 改动 |
+|---|---|
+| `web/src/i18n/locales/ug.json` | 新增维吾尔语语言包。首批 61 条核心界面词条；未覆盖的词条按 i18next 规则回退英文。 |
+| `web/src/i18n/config.ts` | 注册 `ug`：新增 import、加入 `resources`、加入 `supportedLngs`。 |
+| `web/src/i18n/languages.ts` | `INTERFACE_LANGUAGE_OPTIONS` 新增 `{ code: 'ug', label: 'ئۇيغۇرچە' }`。 |
+
+未修改：后端 Go 代码、计费逻辑、渠道与鉴权、前端其余部分。
+
+## 许可证合规（AGPL-3.0 第 13 条）
+
+上游以 GNU AGPL-3.0 授权。本项目通过网络向用户提供服务，属于 §13「远程网络交互」情形，
+因此向所有使用者开放对应源码：
+
+- 本仓库（含全部修改）：https://github.com/RewFa-CEO/new-api
+- 上游项目：https://github.com/QuantumNous/new-api
+- 许可证全文：见仓库根目录 `LICENSE`
+
+上游版权声明保留在每一个被修改的文件头部。若需闭源商用，应按上游说明联系
+support@quantumnous.com 获取商业授权。
+
+## 与上游同步
+
+上游更新后执行 rebase。三个改动点均为**追加式**（新文件 + 数组末尾加一项），
+冲突概率低。`ug.json` 只需重新对齐上游新增的 key。
+
+## 构建
+
+按上游 `Dockerfile` 构建，无需额外参数：
+
+```bash
+docker build -t rewfa/new-api:ug .
+```
