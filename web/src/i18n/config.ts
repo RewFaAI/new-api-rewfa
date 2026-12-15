@@ -29,6 +29,7 @@ import vi from './locales/vi.json'
 import zhTW from './locales/zh-TW.json'
 import zhCN from './locales/zh.json'
 import ug from './locales/ug.json'
+import kk from './locales/kk.json'
 
 export const resources = {
   en,
@@ -39,6 +40,7 @@ export const resources = {
   vi,
   zhTW,
   ug,
+  kk,
 } as const
 
 i18n
@@ -47,7 +49,7 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
-    supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW', 'ug'],
+    supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW', 'ug', 'kk'],
     load: 'currentOnly',
     nsSeparator: false, // Allow literal colons in keys (e.g., URLs, labels)
     debug: import.meta.env.DEV,
