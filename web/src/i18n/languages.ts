@@ -25,6 +25,7 @@ export const INTERFACE_LANGUAGE_OPTIONS = [
   { code: 'vi', label: 'Tiếng Việt' },
   { code: 'zhTW', label: '繁體中文' },
   { code: 'ug', label: 'ئۇيغۇرچە' },
+  { code: 'kk', label: 'قازاقشا' },
 ] as const
 
 export type InterfaceLanguageCode =
@@ -64,6 +65,7 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
 export function convertDetectedLanguage(value: string): string {
   const lower = value.trim().replaceAll('_', '-').toLowerCase()
   if (lower === 'ug' || lower.startsWith('ug-')) return 'ug'
+  if (lower === 'kk' || lower.startsWith('kk-')) return 'kk'
   if (!lower.startsWith('zh')) return value
   if (
     lower === 'zhtw' ||
