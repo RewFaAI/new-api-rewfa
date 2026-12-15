@@ -63,6 +63,7 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
  */
 export function convertDetectedLanguage(value: string): string {
   const lower = value.trim().replaceAll('_', '-').toLowerCase()
+  if (lower === 'ug' || lower.startsWith('ug-')) return 'ug'
   if (!lower.startsWith('zh')) return value
   if (
     lower === 'zhtw' ||
