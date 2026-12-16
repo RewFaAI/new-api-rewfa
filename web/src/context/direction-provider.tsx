@@ -20,12 +20,22 @@ import { DirectionProvider as BaseDirectionProvider } from '@base-ui/react/direc
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
+import i18n from '@/i18n/config'
 
 export type Direction = 'ltr' | 'rtl'
 
 const DEFAULT_DIRECTION = 'ltr'
 const DIRECTION_COOKIE_NAME = 'dir'
 const DIRECTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
+
+// RewFa: Uyghur (ug) and Kazakh (kk) use the Arabic script - render right-to-left.
+const RTL_LANGUAGES = new Set(['ug', 'kk'])
+
+function directionForLanguage(language?: string): Direction | null {
+  if (!language) return null
+  const base = language.trim().toLowerCase().split('-')[0]
+  return RTL_LANGUAGES.has(base) ? 'rtl' : 'ltr'
+}
 
 type DirectionContextType = {
   defaultDir: Direction
@@ -37,14 +47,33 @@ type DirectionContextType = {
 const DirectionContext = createContext<DirectionContextType | null>(null)
 
 export function DirectionProvider({ children }: { children: React.ReactNode }) {
-  const [dir, _setDir] = useState<Direction>(
-    () => (getCookie(DIRECTION_COOKIE_NAME) as Direction) || DEFAULT_DIRECTION
-  )
+  const [dir, _setDir] = useState<Direction>(() => {
+    const stored = getCookie(DIRECTION_COOKIE_NAME) as Direction
+    if (stored === 'ltr' || stored === 'rtl') return stored
+    return (
+      directionForLanguage(i18n.resolvedLanguage || i18n.language) ||
+      DEFAULT_DIRECTION
+    )
+  })
 
   useEffect(() => {
     const htmlElement = document.documentElement
     htmlElement.setAttribute('dir', dir)
   }, [dir])
+
+  // RewFa: follow the interface language (ug/kk -> rtl) and persist the dir cookie.
+  useEffect(() => {
+    const syncDirection = (language?: string) => {
+      const next = directionForLanguage(language)
+      if (!next) return
+      _setDir(next)
+      setCookie(DIRECTION_COOKIE_NAME, next, DIRECTION_COOKIE_MAX_AGE)
+    }
+    i18n.on('languageChanged', syncDirection)
+    return () => {
+      i18n.off('languageChanged', syncDirection)
+    }
+  }, [])
 
   const setDir = (dir: Direction) => {
     _setDir(dir)

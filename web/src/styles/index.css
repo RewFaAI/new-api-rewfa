@@ -745,3 +745,33 @@ For commercial licensing, please contact support@quantumnous.com
     display: none;
   }
 }
+
+
+/* RewFa: Uyghur (ug) / Kazakh (kk) Arabic-script typography */
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/NotoNaskhArabic-Arabic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/NotoNaskhArabic-Arabic.woff2') format('woff2');
+}
+
+html[dir='rtl'] {
+  --font-ui-sans:
+    'Noto Naskh Arabic', 'UKIJ Tuz Tom', 'Noto Sans Arabic', 'Segoe UI',
+    Tahoma, sans-serif;
+  --font-body: var(--font-ui-sans);
+  --font-sans: var(--font-ui-sans);
+  --font-inter:
+    'Noto Naskh Arabic', 'UKIJ Tuz Tom', 'Segoe UI', Tahoma, sans-serif;
+  --font-manrope:
+    'Noto Naskh Arabic', 'UKIJ Tuz Tom', 'Segoe UI', Tahoma, sans-serif;
+}
