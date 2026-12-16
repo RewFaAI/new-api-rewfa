@@ -7825,14 +7825,14 @@
     "Zhipu GLM": "جىتسۇ GLM",
     "Zhipu V4": "جىتسۇ V4",
     "Zoom": "چوڭايتىش / كىچىكلەتۈش",
-    "Enter one website address per line, such as https://example.com. Do not include a page path.": "每行填写一个网站地址，例如 https://example.com，不要带后面的页面路径。",
-    "Enter only a top-level callback domain, for example https://api.example.com, without any path.": "只填写回调顶级域名，例如 https://api.example.com，不要带任何路径。",
-    "Enter only the domain, such as example.com, without https://, a port or a page path. If you use both example.com and api.example.com, you can enter example.com.": "只填域名，例如 example.com，不要带 https://、端口或后面的页面路径。如果同时使用 example.com 和 api.example.com，可以填写 example.com。",
-    "Enter only the domain, without https://, a port or a page path. example.com and www.example.com are different Passkey domains; changing between them does not migrate existing Passkeys.": "只填写域名，不包含 https://、端口或页面路径。example.com 与 www.example.com 对应不同的通行密钥域名，切换域名不会迁移已有通行密钥。",
+    "Enter one website address per line, such as https://example.com. Do not include a page path.": "ھەر بىر قۇرغا بىر تور ئادرېسىنى تولدۇرۇڭ، مەسىلەن https://example.com، ئارقىسىدىكى بەت يولىنى قوشماڭ.",
+    "Enter only a top-level callback domain, for example https://api.example.com, without any path.": "پەقەت قايتۇرۇش ئۈستى دەرىجىلىك دائىمىي ئىسمىنى تولدۇرۇڭ، مەسىلەن https://api.example.com، ھېچقانداق يول قوشماڭ.",
+    "Enter only the domain, such as example.com, without https://, a port or a page path. If you use both example.com and api.example.com, you can enter example.com.": "پەقەت دائىملىق ئىسىمنى تولدۇرۇڭ، مەسىلەن example.com، https://، پورت ياكى كېيىنكى بەت يولىنى قوشماڭ. ئەگەر example.com ۋە api.example.com نى بىرلا ۋاقىتتا ئىشلەتسىڭىز، example.com نى تولدۇرسىڭىز بولىدۇ.",
+    "Enter only the domain, without https://, a port or a page path. example.com and www.example.com are different Passkey domains; changing between them does not migrate existing Passkeys.": "پەقەت دائىملىق ئىسىمنى تولدۇرۇڭ، https://، پورت ياكى بەت يولىنى كىرگۈزمەڭ. example.com بىلەن www.example.com ئوخشىمىغان ئۆتۈش ئاچقۇچى دائىملىق ئىسىملىرىگە ماس كېلىدۇ، دائىملىق ئىسىمنى ئالماشتۇرۇش مەۋجۇت ئۆتۈش ئاچقۇچلىرىنى يۆتكىمەيدۇ.",
     "FAQ #{{index}} is missing the answer field": "{{index}}-FAQ نىڭ جاۋاب مەيدانى يوق",
     "FAQ #{{index}} is missing the question field": "{{index}}-FAQ نىڭ سوئال مەيدانى يوق",
     "FAQ #{{index}} question cannot exceed 200 characters": "{{index}}-FAQ سوئالىنىڭ ئۇزۇنلۇقى 200 ھەرپتىن ئېشىپ كەتمەسلىكى كېرەك",
-    "New Passkeys use this domain. Enter a domain without https://, a port or a path. An empty field uses the system website address.": "新通行密钥使用此域名。只填写域名，不包含 https://、端口或路径；留空时使用系统网站地址。",
-    "Only enter the site origin, for example https://api.example.com. Do not include any path such as /api/user/epay/notify. Leave blank to use the server address.": "只填写站点根域名，例如 https://api.example.com。不要填写 /api/user/epay/notify 这类路径。留空则使用服务器地址。"
+    "New Passkeys use this domain. Enter a domain without https://, a port or a path. An empty field uses the system website address.": "يېڭى ئۆتۈش ئاچقۇچى بۇ دائىملىق ئادرېسنى ئىشلىتىدۇ. پەقەت دائىملىق ئادرېسنى تولدۇرۇڭ، https://، پورت ياكى يولنى كىرگۈزمەڭ؛ بوش قويۇلسا سىستېما تور ئادرېسى ئىشلىتىلىدۇ.",
+    "Only enter the site origin, for example https://api.example.com. Do not include any path such as /api/user/epay/notify. Leave blank to use the server address.": "پەقەت بېكەت يىلتىز دائىرىسىنى تولدۇرۇڭ، مەسىلەن https://api.example.com. /api/user/epay/notify قاتارلىق يوللارنى تولدۇرماڭ. بوش قويۇلسا مۇلازىمېتىر ئادرېسى ئىشلىتىلىدۇ."
   }
 }
