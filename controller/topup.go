@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -131,8 +132,13 @@ type EpayRequest struct {
 	PaymentMethod string `json:"payment_method"`
 }
 
+const (
+	maxTopUpAmount              int64 = 10000
+	maxTopUpAmountDecimalPlaces       = 2
+)
+
 type AmountRequest struct {
-	Amount int64 `json:"amount"`
+	Amount json.RawMessage `json:"amount"`
 }
 
 func GetEpayClient() *epay.Client {
@@ -172,10 +178,17 @@ func epayCallbackPartnerMatches(client *epay.Client, params map[string]string) b
 }
 
 func getPayMoney(amount int64, group string) float64 {
-	dAmount := decimal.NewFromInt(amount)
+	return getPayMoneyDecimal(decimal.NewFromInt(amount), group)
+}
+
+func getPayMoneyDecimal(amount decimal.Decimal, group string) float64 {
+	dAmount := amount
 	// 充值金额以“展示类型”为准：
-	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	// - USD: 前端传 USD 金额，应付人民币 = USD × Price
+	// - CNY: 前端传人民币金额，应付人民币 = 人民币金额
+	// - TOKENS: 前端传 tokens，需要换成 USD 金额后再乘 Price
+	displayType := operation_setting.GetQuotaDisplayType()
+	if displayType == operation_setting.QuotaDisplayTypeTokens {
 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 		dAmount = dAmount.Div(dQuotaPerUnit)
 	}
@@ -189,14 +202,20 @@ func getPayMoney(amount int64, group string) float64 {
 	dPrice := decimal.NewFromFloat(operation_setting.Price)
 	// apply optional preset discount by the original request amount (if configured), default 1.0
 	discount := 1.0
-	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
-		if ds > 0 {
-			discount = ds
+	if amount.IsInteger() {
+		if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount.IntPart())]; ok {
+			if ds > 0 {
+				discount = ds
+			}
 		}
 	}
 	dDiscount := decimal.NewFromFloat(discount)
 
-	payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)
+	payMoney := dAmount
+	if displayType != operation_setting.QuotaDisplayTypeCNY {
+		payMoney = payMoney.Mul(dPrice)
+	}
+	payMoney = payMoney.Mul(dTopupGroupRatio).Mul(dDiscount)
 
 	return payMoney.InexactFloat64()
 }
@@ -216,11 +235,23 @@ func getMinTopup() int64 {
 }
 
 func getTopUpQuota(amount int64) (int, error) {
-	quota := decimal.NewFromInt(amount)
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	return getTopUpQuotaFromDecimal(decimal.NewFromInt(amount))
+}
+
+func getTopUpQuotaFromDecimal(amount decimal.Decimal) (int, error) {
+	quota := amount
+	displayType := operation_setting.GetQuotaDisplayType()
+	switch displayType {
+	case operation_setting.QuotaDisplayTypeTokens:
 		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 		quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
-	} else {
+	case operation_setting.QuotaDisplayTypeCNY:
+		dPrice := decimal.NewFromFloat(operation_setting.Price)
+		if dPrice.LessThanOrEqual(decimal.Zero) {
+			return 0, common.NewMessage("Invalid top-up amount")
+		}
+		quota = quota.Div(dPrice).Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+	default:
 		quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
 	}
 	return common.WalletQuotaFromDecimalStrict(quota)
@@ -231,15 +262,23 @@ func getMaxTopUpAmount() int64 {
 		return 0
 	}
 	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	displayType := operation_setting.GetQuotaDisplayType()
 	maxStoredAmount := decimal.NewFromInt(common.MaxWalletQuota).
 		Div(quotaPerUnit).
 		Floor()
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	if displayType == operation_setting.QuotaDisplayTypeTokens {
 		return maxStoredAmount.Add(decimal.NewFromInt(1)).
 			Mul(quotaPerUnit).
 			Ceil().
 			Sub(decimal.NewFromInt(1)).
 			IntPart()
+	}
+	if displayType == operation_setting.QuotaDisplayTypeCNY {
+		dPrice := decimal.NewFromFloat(operation_setting.Price)
+		if dPrice.LessThanOrEqual(decimal.Zero) {
+			return 0
+		}
+		return maxStoredAmount.Mul(dPrice).Floor().IntPart()
 	}
 	return maxStoredAmount.IntPart()
 }
@@ -256,28 +295,62 @@ func validateCreditedQuota(quota decimal.Decimal) (int, error) {
 }
 
 func validateTopUpQuota(amount int64) (int, error) {
-	quota, err := getTopUpQuota(amount)
+	return validateTopUpQuotaFromDecimal(decimal.NewFromInt(amount))
+}
+
+func validateTopUpQuotaFromDecimal(amount decimal.Decimal) (int, error) {
+	quota, err := getTopUpQuotaFromDecimal(amount)
 	if err == nil && quota > 0 {
 		return quota, nil
 	}
 	maxAmount := getMaxTopUpAmount()
-	if maxAmount > 0 && amount > maxAmount {
+	if maxAmount > 0 && amount.GreaterThan(decimal.NewFromInt(maxAmount)) {
 		return 0, common.NewMessage("Top-up amount cannot exceed {{max}}", map[string]any{"max": maxAmount})
 	}
 	return 0, common.NewMessage("Invalid top-up amount")
+}
+
+func parseTopUpAmount(raw json.RawMessage) (decimal.Decimal, error) {
+	text := strings.TrimSpace(string(raw))
+	if text == "" || text == "null" || text[0] == '"' {
+		return decimal.Zero, common.NewMessage("Invalid parameters")
+	}
+	amount, err := decimal.NewFromString(text)
+	if err != nil {
+		return decimal.Zero, common.NewMessage("Invalid parameters")
+	}
+	return amount, nil
+}
+
+func validateTopUpAmount(amount decimal.Decimal) error {
+	minAmount := getMinTopup()
+	if amount.LessThan(decimal.NewFromInt(minAmount)) {
+		return common.NewMessage("Top-up amount cannot be less than {{min}}", map[string]any{"min": minAmount})
+	}
+	if amount.GreaterThan(decimal.NewFromInt(maxTopUpAmount)) {
+		return common.NewMessage("Top-up amount cannot exceed {{max}}", map[string]any{"max": maxTopUpAmount})
+	}
+	if amount.Exponent() < -maxTopUpAmountDecimalPlaces {
+		return common.NewMessage("Top-up amount can have at most 2 decimal places")
+	}
+	return nil
 }
 
 // paymentError answers payment endpoints in their {"message": "error",
 // "data": text} shape. When err is or wraps a *common.Message, the response
 // also carries message_key and message_params for the web console.
 func paymentError(c *gin.Context, err error) {
+	paymentErrorWithStatus(c, http.StatusOK, err)
+}
+
+func paymentErrorWithStatus(c *gin.Context, status int, err error) {
 	err = common.PublicError(err)
 	body := gin.H{"message": "error", "data": err.Error()}
 	var message *common.Message
 	if errors.As(err, &message) {
 		maps.Copy(body, message.Fields())
 	}
-	c.JSON(http.StatusOK, body)
+	c.JSON(status, body)
 }
 
 func rejectInvalidCreditedQuota(c *gin.Context, userId int, quota decimal.Decimal) bool {
@@ -293,12 +366,16 @@ func rejectInvalidCreditedQuota(c *gin.Context, userId int, quota decimal.Decima
 }
 
 func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount int64) bool {
-	creditedQuota, err := validateTopUpQuota(amount)
+	return rejectInvalidTopUpQuotaFromDecimal(c, userId, decimal.NewFromInt(amount), http.StatusOK)
+}
+
+func rejectInvalidTopUpQuotaFromDecimal(c *gin.Context, userId int, amount decimal.Decimal, status int) bool {
+	creditedQuota, err := validateTopUpQuotaFromDecimal(amount)
 	if err == nil {
 		err = model.ValidateTopUpQuotaCapacity(userId, creditedQuota)
 	}
 	if err != nil {
-		paymentError(c, err)
+		paymentErrorWithStatus(c, status, err)
 		return true
 	}
 	return false
@@ -529,28 +606,31 @@ func EpayNotify(c *gin.Context) {
 
 func RequestAmount(c *gin.Context) {
 	var req AmountRequest
-	err := c.ShouldBindJSON(&req)
-	if err != nil {
-		paymentError(c, common.NewMessage("Invalid parameters"))
+	if err := c.ShouldBindJSON(&req); err != nil {
+		paymentErrorWithStatus(c, http.StatusBadRequest, common.NewMessage("Invalid parameters"))
 		return
 	}
-
-	if req.Amount < getMinTopup() {
-		paymentError(c, common.NewMessage("Top-up amount cannot be less than {{min}}", map[string]any{"min": getMinTopup()}))
+	amount, err := parseTopUpAmount(req.Amount)
+	if err != nil {
+		paymentErrorWithStatus(c, http.StatusBadRequest, err)
+		return
+	}
+	if err := validateTopUpAmount(amount); err != nil {
+		paymentErrorWithStatus(c, http.StatusBadRequest, err)
 		return
 	}
 	id := c.GetInt("id")
-	if rejectInvalidTopUpQuota(c, id, req.Amount) {
+	if rejectInvalidTopUpQuotaFromDecimal(c, id, amount, http.StatusBadRequest) {
 		return
 	}
 	group, err := model.GetUserGroup(id, true)
 	if err != nil {
-		paymentError(c, common.NewMessage("Failed to get the user group"))
+		paymentErrorWithStatus(c, http.StatusBadRequest, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := getPayMoneyDecimal(amount, group)
 	if payMoney <= 0.01 {
-		paymentError(c, common.NewMessage("Payment amount is too low"))
+		paymentErrorWithStatus(c, http.StatusBadRequest, common.NewMessage("Payment amount is too low"))
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": strconv.FormatFloat(payMoney, 'f', 2, 64)})

@@ -84,9 +84,13 @@ export function Wallet(props: WalletProps) {
   const { currency } = useSystemConfig()
   const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
 
-  // Calculate effective exchange rate - when display type is USD, use rate of 1
+  // Top-up amount units:
+  // - USD display: amount is USD
+  // - CNY display: amount is CNY (target: input ¥100, pay ¥100)
+  // Only non-USD/CNY display currencies (e.g. CUSTOM) need the display-rate conversion.
   const effectiveUsdExchangeRate = useMemo(() => {
-    return currency?.quotaDisplayType === 'USD'
+    return currency?.quotaDisplayType === 'USD' ||
+      currency?.quotaDisplayType === 'CNY'
       ? 1
       : currency?.usdExchangeRate || 1
   }, [currency?.quotaDisplayType, currency?.usdExchangeRate])
@@ -315,7 +319,11 @@ export function Wallet(props: WalletProps) {
                   redeeming={redeeming}
                   topupLink={topupInfo?.topup_link}
                   loading={topupLoading}
-                  priceRatio={(status?.price as number) || 1}
+                  priceRatio={
+                    currency?.quotaDisplayType === 'CNY'
+                      ? 1
+                      : (status?.price as number) || 1
+                  }
                   usdExchangeRate={effectiveUsdExchangeRate}
                   onOpenBilling={() => setBillingDialogOpen(true)}
                   creemProducts={topupInfo?.creem_products}
