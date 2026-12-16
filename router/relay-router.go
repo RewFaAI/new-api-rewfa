@@ -43,6 +43,14 @@ func SetRelayRouter(router *gin.Engine) {
 		})
 	}
 
+	entitlementsRouter := router.Group("/v1/entitlements")
+	entitlementsRouter.Use(middleware.RouteTag("relay"))
+	entitlementsRouter.Use(middleware.TokenAuth())
+	{
+		entitlementsRouter.GET("", controller.GetEntitlements)
+		entitlementsRouter.POST("/redeem", controller.RedeemEntitlement)
+	}
+
 	geminiRouter := router.Group("/v1beta/models")
 	geminiRouter.Use(middleware.RouteTag("relay"))
 	geminiRouter.Use(middleware.TokenAuth())

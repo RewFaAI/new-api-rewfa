@@ -43,3 +43,13 @@ docker build -t rewfa/new-api:ug .
 - model/user.go：users.access_token 列声明由 char(32) 放宽为 varchar(128)。
   旧数据中存在 64 位十六进制令牌，PostgreSQL 下 char(32) 会在 AutoMigrate 时截断该值，
   SQLite 不受影响。本改动只放宽列宽，不改业务逻辑。
+
+## 权益核销 API（2026-12-16 / T-019）
+
+- GET /v1/entitlements：返回调用令牌所属用户的真实余额（users.quota / used_quota 直接读库，无 demo 兜底）。
+- POST /v1/entitlements/redeem：请求体 {"amount": 正整数, "reason": "可选", "idempotency_key": "可选"}；
+  幂等键也可通过 Idempotency-Key 请求头传入。单事务内按 (user_id, idempotency_key) 去重并条件扣减
+  users.quota（quota >= amount 才扣），写入 entitlement_redemptions 记录。
+  同一幂等键重复提交不二次扣减，返回原记录（replayed=true）；余额不足 402；参数错误 400；同键不同金额 409。
+- 新增文件：model/entitlement.go、controller/entitlement.go；修改：router/relay-router.go（注册路由，走 TokenAuth）、
+  model/main.go（AutoMigrate 增加 EntitlementRedemption）。无业务逻辑改动，除新增只读+核销接口。
