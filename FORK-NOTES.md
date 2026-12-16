@@ -37,3 +37,9 @@ support@quantumnous.com 获取商业授权。
 ```bash
 docker build -t rewfa/new-api:ug .
 ```
+
+## PostgreSQL 兼容修正（2026-12-16）
+
+- model/user.go：users.access_token 列声明由 char(32) 放宽为 varchar(128)。
+  旧数据中存在 64 位十六进制令牌，PostgreSQL 下 char(32) 会在 AutoMigrate 时截断该值，
+  SQLite 不受影响。本改动只放宽列宽，不改业务逻辑。
