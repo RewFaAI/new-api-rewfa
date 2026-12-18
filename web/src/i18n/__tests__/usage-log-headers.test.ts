@@ -18,7 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, test } from 'vitest'
 
-import { resources } from '../config'
+import en from '../locales/en.json'
+import fr from '../locales/fr.json'
+import ja from '../locales/ja.json'
+import kk from '../locales/kk.json'
+import ru from '../locales/ru.json'
+import ug from '../locales/ug.json'
+import vi from '../locales/vi.json'
+import zhTW from '../locales/zh-TW.json'
+import zhCN from '../locales/zh.json'
+
+const resources = { en, zhCN, fr, ru, ja, vi, zhTW, ug, kk }
 
 describe('common usage log table headers', () => {
   test.each(Object.entries(resources))(
